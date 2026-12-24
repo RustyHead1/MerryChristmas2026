@@ -1,0 +1,25 @@
+<!doctype html><meta charset="utf-8"><title>encode</title>
+<script type="module">
+// 用浏览器自带的 Opus 编码器压缩 build/tmp/*.f32，结果交给 build/ogg.py 装进 Ogg
+async function encode(name, bitrate) {
+  const pcm = new Float32Array(await (await fetch(`tmp/${name}.f32`)).arrayBuffer()), frames = pcm.length / 2;
+  const parts = []; let error;
+  const enc = new AudioEncoder({ output(chunk) { const b = new Uint8Array(chunk.byteLength); chunk.copyTo(b); parts.push(b); }, error(e) { error = e; } });
+  enc.configure({ codec: 'opus', sampleRate: 48000, numberOfChannels: 2, bitrate, opus: { application: 'audio', complexity: 10, frameDuration: 20000 } });
+  const step = 960, padded = Math.ceil(frames / step) * step + step;
+  for (let i = 0; i < padded; i += step) {
+    const data = new Float32Array(step * 2);
+    data.set(pcm.subarray(i * 2, Math.min((i + step) * 2, pcm.length)));
+    enc.encode(new AudioData({ format: 'f32', sampleRate: 48000, numberOfFrames: step, numberOfChannels: 2, timestamp: Math.round(i / 48e3 * 1e6), data }));
+    if (enc.encodeQueueSize > 200) await new Promise(r => enc.addEventListener('dequeue', r, { once: true }));
+  }
+  await enc.flush(); if (error) throw error;
+  const size = parts.reduce((s, p) => s + 4 + p.length, 4), out = new Uint8Array(size), v = new DataView(out.buffer);
+  v.setUint32(0, frames, true); let o = 4;
+  for (const p of parts) { v.setUint32(o, p.length, true); out.set(p, o + 4); o += 4 + p.length; }
+  await fetch(`/save/${name}.opus`, { method: 'POST', body: out });
+  return `${name}: ${parts.length} packets, ${(size / 1e6).toFixed(2)} MB`;
+}
+window.done = Promise.all([encode('noel', 160000), encode('chime', 96000), encode('pop', 80000)]).then(r => r.join('; '), e => 'ERROR ' + e);
+document.title = await window.done;
+</script>

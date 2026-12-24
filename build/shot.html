@@ -1,0 +1,26 @@
+<!doctype html><meta charset="utf-8"><title>shot</title><base href="../"><canvas id="c"></canvas>
+<script type="module">
+// 截图检查用：window.shot({t: [小节, ...], w, h, count, grid, run}) 把画面存进 build/tmp
+import { Renderer } from '../js/renderer.js'; import { Film, Score } from '../js/film.js'; import { Play } from '../js/play.js'; import { gunzip, unpackCloud, loadImage } from '../js/assets.js';
+window.ready = (async () => {
+  const J = async p => (await fetch(p)).json(), G = async p => gunzip(await fetch(p)), A = 'assets/' + (location.search === '?lite' ? 'lite/' : ''), clouds = await J(A + 'clouds.json');
+  const t0 = performance.now(), r = window.r = await Renderer.create(document.getElementById('c'), clouds);
+  const t1 = performance.now(), bad = [];
+  r.device.addEventListener('uncapturederror', e => bad.push(e.error.message)); window.bad = bad;
+  const [shots, score, stars, moon, ...pts] = await Promise.all([J('assets/shots.json'), G('assets/score.bin'), G('assets/stars.bin'), loadImage('assets/moon.webp'), ...Object.keys(clouds).map(n => G(`${A}${n}.bin`))]);
+  r.createAtlas(Object.values(clouds).reduce((s, c) => s + c.count, 0)); Object.values(clouds).forEach((c, i) => r.setCloud(c.offset, unpackCloud(pts[i], c)));
+  r.setStars(new Float32Array(stars)); r.setMoon(moon);
+  window.film = new Film(shots, new Score(score)); window.play = new Play(window.film.score, () => {});
+  return `compile ${(t1 - t0).toFixed(0)} ms, load ${(performance.now() - t1).toFixed(0)} ms, ${r.adapter.info?.description || r.adapter.info?.vendor} ${r.adapter.info?.architecture}, max ${r.maxCount}`;
+})();
+window.shot = async ({ t, w = 1280, h = 720, count = 3e6, grid = 192, tau = [240 * 135, 128], run = .4, name = 'w', fps = 60 }) => {
+  await window.ready; const { r, film, play } = window; r.resize(w, h); r.setTau(tau); r.setCount(count); await r.setGrid(grid); const ms = [];
+  for (const b of t) {
+    const n = Math.max(Math.round(run * fps), 2); film.snap = true; let p;
+    for (let i = 0; i < n - 1; i++) { p = film.frame(b * film.BAR - (n - 1 - i) / fps, w / h, { play }); r.render(p, film.uF); if (i % 8 === 7) await r.device.queue.onSubmittedWorkDone(); }
+    p = film.frame(b * film.BAR, w / h, { play }); const a = await r.capture(p, film.uF);
+    const k = Math.round(b * 10) / 10; await fetch(`/save/${name}_${k.toFixed(1)}.rgba`, { method: 'POST', body: a }); ms.push(`${k}:${r.gpu.toFixed(1)}`);
+  }
+  return ms.join(' ') + (window.bad.length ? '\n' + [...new Set(window.bad)].slice(0, 5).join('\n').slice(0, 3000) : '');
+};
+</script>

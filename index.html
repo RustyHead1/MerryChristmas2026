@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=overlays-content">
+<title>Six Million Snowflakes</title>
+<meta name="description" content="A five-minute Christmas film made of particles, drawn live in your browser. It loops, it has music, and you can touch it.">
+<meta name="theme-color" content="#04060c">
+<meta name="color-scheme" content="dark">
+<meta name="format-detection" content="telephone=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Snowflakes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Six Million Snowflakes">
+<meta property="og:description" content="A five-minute Christmas film made of particles, drawn live in your browser.">
+<!-- For link previews, put the full address of preview.jpg here once the page is online -->
+<meta property="og:image" content="preview.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="landing">
+<canvas id="film" aria-label="The film. Move the pointer to brush the particles, click for a ring of light."></canvas>
+<div id="caption" aria-hidden="true"></div>
+<p id="wait" role="status" hidden>Loading the next scene…</p>
+
+<main id="landing">
+  <h1><span>Six Million Snowflakes</span><small>Christmas 2026</small></h1>
+  <button id="begin" disabled><i></i><span>Loading</span></button>
+  <p>A five-minute film that never ends. Best with sound.</p>
+</main>
+
+<section id="trouble" hidden>
+  <h2></h2>
+  <p></p>
+  <div><button onclick="location.reload()">Try again</button> <button id="address" hidden>Copy address</button></div>
+</section>
+
+<p id="tip" aria-hidden="true"></p>
+
+<nav id="bar" aria-label="Playback">
+  <div id="line" role="slider" tabindex="0" aria-label="Position in the film" aria-valuemin="0" aria-valuemax="300"><b></b><output></output></div>
+  <button id="play" title="Play or pause (Space)" aria-label="Pause"><svg viewBox="0 0 24 24"><path class="on" d="M8 5h3v14H8zM14 5h3v14h-3z"/><path class="off" d="M8 5l11 7-11 7z"/></svg></button>
+  <span id="time">0:00</span>
+  <span id="chapter"></span>
+  <button id="mute" title="Mute (M)" aria-label="Mute"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.500z"/><path class="on" d="M14.5 8.500a5 5 0 010 7M17 6a8.5 8.5 0 010 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path class="off" d="M15 9.500l5 5M20 9.500l-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+  <input id="volume" type="range" min="0" max="1" step="0.01" value="0.9" aria-label="Volume">
+  <button id="shake" title="Shake the snow globe (S)" aria-label="Shake the snow globe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10.5" r="6.5"/><path d="M7.5 16.500L6 20h12l-1.5-3.500M12 7.500v6M9.4 9l5.2 3M14.6 9l-5.2 3"/></svg></button>
+  <button id="more" title="Settings and help (H)" aria-label="Settings and help" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18" cy="12" r="1.7"/></svg></button>
+  <button id="full" title="Fullscreen (F)" aria-label="Fullscreen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 9V4.500H9M15 4.500h4.500V9M19.5 15v4.500H15M9 19.500H4.500V15"/></svg></button>
+</nav>
+
+<aside id="panel" hidden aria-label="Settings and help">
+  <button id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+  <h2>Play with it</h2>
+  <dl class="mouse">
+    <dt>Move the mouse</dt><dd>brush the particles, in tune</dd>
+    <dt>Click</dt><dd>a ring of light; fireworks in the finale</dd>
+    <dt>Hold, then release</dt><dd>gather the light, let it burst</dd>
+    <dt>Right click / S</dt><dd>shake the snow globe</dd>
+    <dt>1 – 9</dt><dd>go to a chapter</dd>
+    <dt>Left / Right</dt><dd>one bar back or forward</dd>
+    <dt>Space</dt><dd>pause and resume</dd>
+    <dt>C / M / F</dt><dd>captions, mute, fullscreen</dd>
+  </dl>
+  <dl class="touch">
+    <dt>Drag</dt><dd>brush the particles, in tune</dd>
+    <dt>Tap</dt><dd>a ring of light; fireworks in the finale</dd>
+    <dt>Hold, then let go</dt><dd>gather the light, let it burst</dd>
+    <dt>Two fingers</dt><dd>shake the snow globe</dd>
+  </dl>
+  <h2>Settings</h2>
+  <label class="row"><span>Picture quality</span><select id="quality"></select></label>
+  <label class="row"><span>Captions</span><input id="captions" type="checkbox" checked></label>
+  <label class="row" id="motionrow" hidden><span>Shake the phone<small>It shakes the snow globe.</small></span><input id="motion" type="checkbox"></label>
+  <label class="row" id="microw"><span>Blow into the microphone<small>Only the loudness is read. Nothing is recorded or sent.</small></span><input id="mic" type="checkbox"></label>
+  <h2>Write your own wish</h2>
+  <form id="wishes"><input id="wish" maxlength="40" placeholder="Merry Christmas" autocomplete="off" aria-label="Your wish, written in the sky at the end"><button>Show it</button><button type="button" id="copy">Copy link</button></form>
+  <p id="screenful" hidden>For the whole screen, add this page to your Home Screen from the share menu.</p>
+  <p id="stats"></p>
+</aside>
+
+<noscript><section class="plain"><h2>JavaScript is off</h2><p>The film is drawn by a program in this page, so it needs JavaScript.</p></section></noscript>
+<script>
+// Kept outside the modules, because modules do not load at all when the page is opened from the disk
+window.trouble = function (title, text) {
+  var s = document.getElementById('trouble'); s.querySelector('h2').textContent = title; s.querySelector('p').textContent = text;
+  s.hidden = false; document.body.className = 'broken';
+};
+if (location.protocol === 'file:') trouble('This page needs a web server', 'Browsers do not run it straight from the disk. Upload the folder to GitHub Pages, or run “python build/serve.py” in it and open http://localhost:8123.');
+</script>
+<script type="module" src="js/main.js" onerror="if (location.protocol !== 'file:') trouble('The film could not be loaded', 'A file of the page is missing. Check that the js, shaders and assets folders were uploaded too.')"></script>
+</body>
+</html>
