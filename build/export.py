@@ -94,7 +94,7 @@ def clouds(scale=1.0, folder=OUT):
 
 
 def score():
-    """每帧的音乐包络（16 个音高段、鼓点、钟声、力度、雪花的生长），加上点击铃声用的音符表。"""
+    """每帧的音乐包络（16 个音高段、鼓点、钟声、力度、雪花的生长），加上铃声用的音符表。"""
     import film
     import play
     notes = json.load(open(SRC + '/assets/score.json', encoding='utf-8'))['notes']

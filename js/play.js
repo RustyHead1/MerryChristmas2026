@@ -19,7 +19,7 @@ export class Play {
   release() { if (this.pointer) this.pointer.down = false; }
   leave() { this.pointer = null; }
 
-  /** The pitch classes sounding at this moment, so that every click is in tune. */
+  /** The pitch classes sounding at this moment, so that every chime is in tune. */
   harmony(T) {
     const { t, midi, vel } = this.score, w = new Float64Array(12);
     for (const [back, ahead] of [[1.4, .1], [2.8, .5], [6, 6]]) {
@@ -50,8 +50,6 @@ export class Play {
     }
     this.bursts[this.next] = { p, age: 0, power: power * (fire ? .35 : 1), scale: Math.max(half * .52, .05) };
     this.next = (this.next + 1) % 4;
-    this.ring(T, .1 + .85 * y, 2 * x - 1, .34);
-    if (power > 1.2) this.ring(T, Math.min(.35 + .85 * y, 1), 1 - 2 * x, .30);
   }
 
   update(film, T, dt, scene, { pos, fwd, right, up, tx, ty, focus: dist }) {
