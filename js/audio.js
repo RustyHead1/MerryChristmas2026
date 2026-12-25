@@ -75,23 +75,47 @@ export class Sound {
     if (this.voices.length > 14) this.voices.shift().stop();
   }
 
-  /** Breath on the microphone. Nothing is recorded or sent; only its loudness is read. */
-  async microphone(on) {
+  /** Breath on the microphone. Nothing is recorded or sent; only its loudness is read. ended() is called when the system takes the microphone away. */
+  async microphone(on, ended) {
     // iPhone: a session of the type 'playback' is not allowed to record, so it changes for as long as the microphone is on
     const session = type => { if (navigator.audioSession) navigator.audioSession.type = type; };
     if (!on) { this.mic?.getTracks().forEach(t => t.stop()); this.input?.disconnect(); this.mic = this.input = this.meter = null; session('playback'); return; }
     this.open(); session('play-and-record');
+    // Phones cancel the echo with the processing for calls, which takes a breath for noise and removes it. So they give the plain sound, see Breath
+    const { ctx } = this, plain = matchMedia('(pointer: coarse)').matches;
     try {
-      this.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false } });
-      const meter = this.ctx.createAnalyser(); meter.fftSize = 1024; this.samples = new Float32Array(1024);
-      this.input = this.ctx.createMediaStreamSource(this.mic); this.input.connect(meter); this.meter = meter;      // kept in a field, or the browser may clear it away
+      this.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: !plain, noiseSuppression: false, autoGainControl: false } });
+      this.mic.getAudioTracks()[0].onended = () => { this.microphone(false); ended?.(); };
+      const meter = ctx.createAnalyser(); meter.fftSize = 2048; this.samples = new Float32Array(2048);
+      let end = this.input = ctx.createMediaStreamSource(this.mic);                    // kept in a field, or the browser may clear it away
+      if (plain) for (const [type, frequency] of Breath.BAND) { const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = frequency; end = end.connect(f); }
+      end.connect(meter); this.detector = plain ? new Breath() : null; this.meter = meter;
     } catch (e) { await this.microphone(false); throw e; }
-    if (this.ctx.state !== 'running') this.ctx.resume().catch(console.error);         // the change of type can interrupt the sound
+    if (ctx.state !== 'running') ctx.resume().catch(console.error);                   // the change of type can interrupt the sound
   }
+
+  /** Strength of the breath, 0 to 1.5. */
   breath() {
     if (!this.meter) return 0;
     this.meter.getFloatTimeDomainData(this.samples); let s = 0; for (const x of this.samples) s += x * x;
-    return Math.sqrt(s / 1024);
+    const level = Math.sqrt(s / this.samples.length);
+    return this.detector ? this.detector.step(level, performance.now() / 1000) : Math.min(Math.max(level * 12 - .15, 0), 1.5);
+  }
+}
+
+/** Finds a breath in the plain sound of a phone's microphone, which also hears the film. A breath is strongest in the deep
+ *  tones, where the small loudspeaker of a phone is almost silent. Microphones differ in loudness, so what counts is how far
+ *  the level rises above the usual one. */
+export class Breath {
+  static BAND = [['highpass', 30], ['lowpass', 130], ['lowpass', 130]];
+  constructor() { this.usual = 0; this.age = 0; this.last = null; }
+  step(level, now) {
+    const dt = Math.min(now - (this.last ?? now), .1); this.last = now;
+    if (level < 1e-7) return 0;                                         // the microphone has not started yet
+    this.age += dt;
+    const over = 20 * Math.log10(level / Math.max(this.usual, 5e-4)), tau = this.age < .6 ? .1 : level < this.usual ? .6 : over > 10 ? 20 : 3;
+    this.usual += (level - this.usual) * (1 - Math.exp(-dt / tau));
+    return this.age < .6 ? 0 : Math.min(Math.max((over - 10) / 14, 0), 1.5);                // begins at 10 dB, full strength at 31 dB
   }
 }
 

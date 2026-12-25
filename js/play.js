@@ -79,8 +79,7 @@ export class Play {
     this.down = down;
     for (const b of this.bursts) if (b.age >= 0) b.age = b.age < 3.6 ? b.age + dt : -1;
     this.shaking = Math.max(this.shaking - dt / .9, 0); this.dust = Math.max(this.dust - dt / 3.4, 0);
-    const blow = clamp(this.breath * 12 - .15, 0, 1.5);
-    this.wind += (blow - this.wind) * (1 - fade(blow > this.wind ? .12 : .5));
+    this.wind += (this.breath - this.wind) * (1 - fade(this.breath > this.wind ? .12 : .5));
 
     const k = this.push * this.force, vel = right.map((r, i) => r * this.v[0] + up[i] * this.v[1]);
     put(10, ...(this.uv ? point(...this.uv, dist) : [0, -99, 0]), Math.max(.14 * half, .02));
