@@ -77,10 +77,16 @@ export class Sound {
 
   /** Breath on the microphone. Nothing is recorded or sent; only its loudness is read. */
   async microphone(on) {
-    if (!on) { this.mic?.getTracks().forEach(t => t.stop()); this.mic = this.meter = null; return; }
-    this.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false } });
-    this.meter = this.ctx.createAnalyser(); this.meter.fftSize = 1024; this.ctx.createMediaStreamSource(this.mic).connect(this.meter);
-    this.samples = new Float32Array(1024);
+    // iPhone: a session of the type 'playback' is not allowed to record, so it changes for as long as the microphone is on
+    const session = type => { if (navigator.audioSession) navigator.audioSession.type = type; };
+    if (!on) { this.mic?.getTracks().forEach(t => t.stop()); this.input?.disconnect(); this.mic = this.input = this.meter = null; session('playback'); return; }
+    this.open(); session('play-and-record');
+    try {
+      this.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false } });
+      const meter = this.ctx.createAnalyser(); meter.fftSize = 1024; this.samples = new Float32Array(1024);
+      this.input = this.ctx.createMediaStreamSource(this.mic); this.input.connect(meter); this.meter = meter;      // kept in a field, or the browser may clear it away
+    } catch (e) { await this.microphone(false); throw e; }
+    if (this.ctx.state !== 'running') this.ctx.resume().catch(console.error);         // the change of type can interrupt the sound
   }
   breath() {
     if (!this.meter) return 0;

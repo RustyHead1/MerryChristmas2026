@@ -224,7 +224,7 @@ function controls() {
   const v = store.get('volume'); if (v !== null && +v >= 0) $('volume').value = v; sound.volume = $('volume').value ** 1.6;
   $('captions').checked = captions; $('captions').onchange = e => setCaptions(e.target.checked);
   $('microw').hidden = !navigator.mediaDevices?.getUserMedia;
-  $('mic').onchange = async e => { try { await sound.microphone(e.target.checked); } catch { e.target.checked = false; say('The browser did not allow the microphone.'); } };
+  $('mic').onchange = async e => { try { await sound.microphone(e.target.checked); } catch (x) { console.error(x); e.target.checked = false; say(x.name === 'NotAllowedError' ? 'The browser did not allow the microphone.' : `The microphone could not be started (${x.name}).`); } };
   $('wishes').onsubmit = e => { e.preventDefault(); writeWish($('wish').value); $('wish').blur(); panel(false); seek(film.data.CHAPTERS[7][0] * film.BAR); if (!playing) setPlaying(true); };
   if (touch && navigator.share) $('copy').textContent = 'Share';
   $('copy').onclick = async () => { const u = new URL(location.href), w = $('wish').value.trim(); u.search = w ? '?wish=' + encodeURIComponent(w) : ''; u.hash = ''; if (touch && navigator.share) { navigator.share({ title: document.title, url: u.href }).catch(() => {}); return; } try { await navigator.clipboard.writeText(u.href); say('Link copied. Whoever opens it sees your wish.'); } catch { prompt('Copy this link', u.href); } };
